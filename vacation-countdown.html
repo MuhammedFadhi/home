@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vacation Countdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ================================================================
+   SETTINGS ARE IN THE <script> AT THE BOTTOM (CONFIG object)
+   ================================================================ */
+:root{
+  --bg:#f4f1ea; --surface:#ffffff; --surface-2:#faf8f3; --line:#e6e0d4;
+  --text:#1d1b17; --muted:#6f685c; --faint:#a69e90;
+  --accent:#e2663b; --accent-soft:#fbe3d8;
+  --full:#2f7d6d; --full-soft:#d7ece6;
+  --half:#d9a128; --half-soft:#f8ecc9;
+  --off:#c9c2b4; --done:#e8e3d9; --holiday:#8b6fc4;
+  --shadow:0 1px 2px rgba(40,30,10,.05),0 8px 24px rgba(40,30,10,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14130f; --surface:#1d1c18; --surface-2:#23221d; --line:#2f2d27;
+    --text:#f1ede4; --muted:#a59e90; --faint:#6e685c;
+    --accent:#f07a4f; --accent-soft:#3a241b;
+    --full:#4fb39d; --full-soft:#1b3330;
+    --half:#e8b545; --half-soft:#3a2f16;
+    --off:#45423a; --done:#2a2924; --holiday:#a88ce0;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14130f; --surface:#1d1c18; --surface-2:#23221d; --line:#2f2d27;
+  --text:#f1ede4; --muted:#a59e90; --faint:#6e685c;
+  --accent:#f07a4f; --accent-soft:#3a241b;
+  --full:#4fb39d; --full-soft:#1b3330;
+  --half:#e8b545; --half-soft:#3a2f16;
+  --off:#45423a; --done:#2a2924; --holiday:#a88ce0;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 16px 64px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.brand .dot{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:15px}
+.status{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--muted)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--off)}
+.status.on i{background:var(--full);box-shadow:0 0 0 4px var(--full-soft);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px transparent}}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+
+/* hero */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:36px 32px;box-shadow:var(--shadow);display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;background:var(--accent-soft);z-index:0}
+.hero > *{position:relative;z-index:1}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.big{font-size:clamp(64px,11vw,128px);font-weight:800;letter-spacing:-.05em;line-height:.95;margin:8px 0 4px}
+.big small{font-size:.28em;font-weight:600;letter-spacing:-.01em;color:var(--muted);margin-left:6px}
+.sub{color:var(--muted);font-size:15px}
+.sub b{color:var(--text);font-weight:600}
+.clock{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.clock div{background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:16px 8px;text-align:center}
+.clock .n{font-size:clamp(26px,4vw,38px);font-weight:700}
+.clock .l{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-top:2px}
+
+/* progress */
+.progress{margin-top:28px;grid-column:1/-1}
+.progress .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.progress .row b{color:var(--text)}
+.bar{height:12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--full),var(--accent));border-radius:999px;transition:width .6s}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.card .k{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.card .k i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.card .v{font-size:36px;font-weight:700;letter-spacing:-.03em;margin-top:6px}
+.card .h{font-size:13px;color:var(--faint);margin-top:2px}
+
+/* section */
+h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:40px 0 14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2 span{font-size:13px;color:var(--muted);font-weight:500}
+
+/* week pattern */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.wd{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:center}
+.wd .d{font-weight:700;font-size:14px}
+.wd .t{font-size:12px;color:var(--muted);margin-top:4px}
+.wd .hr{margin-top:10px;font-size:13px;font-weight:600;padding:4px 0;border-radius:8px}
+.wd.full .hr{background:var(--full-soft);color:var(--full)}
+.wd.half .hr{background:var(--half-soft);color:var(--half)}
+.wd.off{background:var(--surface-2)}
+.wd.off .hr{background:var(--done);color:var(--faint)}
+.wd.today{outline:2px solid var(--accent);outline-offset:-1px}
+
+/* table */
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:auto;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th,td{padding:12px 16px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tr.past td{color:var(--faint)}
+tr.cur td:first-child{font-weight:700;color:var(--accent)}
+tfoot td{font-weight:700;background:var(--surface-2)}
+.mini{display:inline-block;width:80px;height:6px;border-radius:99px;background:var(--done);vertical-align:middle;overflow:hidden;margin-left:8px}
+.mini span{display:block;height:100%;background:var(--full)}
+
+/* calendars */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cals{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.cal .mh{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:10px}
+.cal .mh span{font-weight:500;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid .dh{font-size:10px;color:var(--faint);text-align:center;font-weight:600}
+.grid .c{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:500}
+.c.full{background:var(--full-soft);color:var(--full)}
+.c.half{background:var(--half-soft);color:var(--half)}
+.c.off{color:var(--faint)}
+.c.holiday{background:var(--holiday);color:#fff}
+.c.done{background:var(--done);color:var(--faint);text-decoration:line-through}
+.c.today{outline:2px solid var(--accent);font-weight:800}
+.c.vac{background:var(--accent);color:#fff;font-weight:800}
+.c.out{visibility:hidden}
+
+footer{margin-top:40px;font-size:12px;color:var(--faint);text-align:center}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;padding:28px 20px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .week{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:420px){
+  .clock{gap:6px}
+  .clock div{padding:12px 4px}
+  .card .v{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><div class="dot">✈</div>Back to work → next vacation</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="status" id="status"><i></i><span>…</span></div>
+      <button class="theme-btn" id="themeBtn">◐ Theme</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Next vacation starts</div>
+      <div class="big mono" id="workDaysBig">0<small>work days</small></div>
+      <div class="sub" id="heroSub">…</div>
+    </div>
+    <div>
+      <div class="eyebrow" style="margin-bottom:10px">Time until vacation</div>
+      <div class="clock mono">
+        <div><div class="n" id="cd-d">0</div><div class="l">Days</div></div>
+        <div><div class="n" id="cd-h">0</div><div class="l">Hours</div></div>
+        <div><div class="n" id="cd-m">0</div><div class="l">Min</div></div>
+        <div><div class="n" id="cd-s">0</div><div class="l">Sec</div></div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Work completed since return: <b id="pDone">0</b> h</span><span><b id="pPct">0%</b> done</span><span>Total this stretch: <b id="pTotal">0</b> h</span></div>
+      <div class="bar"><span id="pBar" style="width:0"></span></div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="card"><div class="k"><i style="background:var(--accent)"></i>Work hours left</div><div class="v mono" id="sHours">0</div><div class="h" id="sHoursSub">hours</div></div>
+    <div class="card"><div class="k"><i style="background:var(--full)"></i>Full days left</div><div class="v mono" id="sFull">0</div><div class="h">Sun–Thu · 9.5 h each</div></div>
+    <div class="card"><div class="k"><i style="background:var(--half)"></i>Half Saturdays</div><div class="v mono" id="sHalf">0</div><div class="h">till 1:30 PM · 5 h each</div></div>
+    <div class="card"><div class="k"><i style="background:var(--off)"></i>Fridays off</div><div class="v mono" id="sOff">0</div><div class="h" id="sOffSub">days to rest</div></div>
+  </section>
+
+  <h2>Your weekly pattern <span id="weekTotal"></span></h2>
+  <div class="week" id="week"></div>
+
+  <h2>Month by month <span>remaining = from right now</span></h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Month</th><th>Work days</th><th>Full</th><th>Half</th><th>Hours</th><th>Hours left</th></tr></thead>
+    <tbody id="months"></tbody>
+    <tfoot id="monthsFoot"></tfoot>
+  </table></div>
+
+  <h2>Calendar
+    <span class="legend">
+      <span><i style="background:var(--full-soft);border:1px solid var(--full)"></i>Full day</span>
+      <span><i style="background:var(--half-soft);border:1px solid var(--half)"></i>Half day</span>
+      <span><i style="background:var(--done)"></i>Done</span>
+      <span><i style="background:var(--holiday)"></i>Holiday</span>
+      <span><i style="background:var(--accent)"></i>Vacation</span>
+    </span>
+  </h2>
+  <div class="cals" id="cals"></div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+/* =================================================================
+   ✏️  EDIT YOUR SETTINGS HERE
+   ================================================================= */
+const CONFIG = {
+  start:    '2026-12-27',   // first day back at work
+  vacation: '2027-11-01',   // first day of next vacation (not a work day)
+
+  // Working hours per weekday (24h decimal: 8.5 = 8:30, 13.5 = 1:30 PM). null = day off
+  schedule: {
+    0: [8.5, 18],    // Sunday
+    1: [8.5, 18],    // Monday
+    2: [8.5, 18],    // Tuesday
+    3: [8.5, 18],    // Wednesday
+    4: [8.5, 18],    // Thursday
+    5: null,         // Friday  – OFF
+    6: [8.5, 13.5],  // Saturday – half day
+  },
+
+  // Unpaid break subtracted from each full day, in minutes (0 = none)
+  breakMinutesFullDay: 0,
+
+  // Public holidays / extra days off, e.g. ['2027-03-20','2027-06-16']
+  holidays: [],
+};
+/* ================================================================= */
+
+const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYFULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const at = (d,h) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(h), Math.round((h%1)*60));
+const fmtH = h => { const hh = Math.floor(h), mm = Math.round((h-hh)*60); return `${hh % 12 || 12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`; };
+const num = (n, dp=0) => n.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const START = parse(CONFIG.start), VAC = parse(CONFIG.vacation);
+const HOL = new Set(CONFIG.holidays);
+
+function dayInfo(d){
+  const s = CONFIG.schedule[d.getDay()];
+  if (HOL.has(key(d))) return {type:'holiday', hours:0};
+  if (!s) return {type:'off', hours:0};
+  const span = s[1]-s[0];
+  const isHalf = span < 6;
+  const hours = span - (isHalf ? 0 : CONFIG.breakMinutesFullDay/60);
+  return {type: isHalf ? 'half':'full', hours, from:s[0], to:s[1], span};
+}
+
+// Hours of a given day that are still ahead of `now`
+function hoursLeftOn(d, info, now){
+  if (!info.from) return 0;
+  const a = at(d, info.from), b = at(d, info.to);
+  if (now >= b) return 0;
+  const startMs = Math.max(now, a);
+  return (b - startMs) / 36e5 * (info.hours / info.span);
+}
+
+function compute(now){
+  const r = {total:0,left:0,daysLeft:0,fullLeft:0,halfLeft:0,offLeft:0,holLeft:0,months:[],days:[]};
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let m = null;
+  for (let d = new Date(START); d < VAC; d = addDays(d,1)){
+    const info = dayInfo(d);
+    const left = hoursLeftOn(d, info, now);
+    const mk = `${d.getFullYear()}-${d.getMonth()}`;
+    if (!m || m.k !== mk){ m = {k:mk, y:d.getFullYear(), mo:d.getMonth(), days:0, full:0, half:0, hours:0, left:0}; r.months.push(m); }
+    r.total += info.hours; r.left += left;
+    if (info.hours){ m.days++; m.hours += info.hours; m.left += left; info.type==='full'?m.full++:m.half++; }
+    const stillAhead = info.hours && now < at(d, info.to);
+    if (stillAhead){ r.daysLeft++; info.type==='full'?r.fullLeft++:r.halfLeft++; }
+    if (d >= today && info.type==='off') r.offLeft++;
+    if (d >= today && info.type==='holiday') r.holLeft++;
+    r.days.push({d, info, done: info.hours ? !stillAhead : d < today});
+  }
+  return r;
+}
+
+function currentStatus(now){
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (now >= VAC) return {on:false, text:'🏖️ You are on vacation!'};
+  const ti = dayInfo(today);
+  if (ti.from && now >= at(today,ti.from) && now < at(today,ti.to)){
+    const mins = Math.round((at(today,ti.to)-now)/6e4);
+    return {on:true, text:`At work · ${Math.floor(mins/60)}h ${mins%60}m left today (until ${fmtH(ti.to)})`};
+  }
+  for (let i=0;i<14;i++){
+    const d = addDays(today,i); if (d >= VAC) break;
+    const inf = dayInfo(d);
+    if (inf.from && now < at(d,inf.from)){
+      const when = i===0 ? 'today' : i===1 ? 'tomorrow' : DAYFULL[d.getDay()];
+      return {on:false, text:`Off now · next shift ${when} ${fmtH(inf.from)}`};
+    }
+  }
+  return {on:false, text:'Off now'};
+}
+
+/* ---------- static parts ---------- */
+function renderWeek(now){
+  let tot = 0;
+  document.getElementById('week').innerHTML = [0,1,2,3,4,5,6].map(i=>{
+    const s = CONFIG.schedule[i];
+    const info = dayInfo(new Date(2000,0,2+i)); // Jan 2 2000 = Sunday (no holidays)
+    tot += info.hours;
+    const cls = !s ? 'off' : info.type;
+    return `<div class="wd ${cls} ${now.getDay()===i?'today':''}">
+      <div class="d">${DAY[i]}</div>
+      <div class="t">${s ? `${fmtH(s[0])} – ${fmtH(s[1])}` : 'Day off'}</div>
+      <div class="hr">${s ? num(info.hours,1)+' h' : 'OFF'}</div></div>`;
+  }).join('');
+  document.getElementById('weekTotal').textContent = `${num(tot,1)} hours per week`;
+}
+
+function renderCalendars(r, now){
+  const today = key(now);
+  const byKey = new Map(r.days.map(x=>[key(x.d),x]));
+  const out = [];
+  const first = new Date(START.getFullYear(), START.getMonth(), 1);
+  for (let mStart = first; mStart <= VAC; mStart = new Date(mStart.getFullYear(), mStart.getMonth()+1, 1)){
+    const y = mStart.getFullYear(), mo = mStart.getMonth();
+    const dim = new Date(y, mo+1, 0).getDate();
+    let cells = DAY.map(x=>`<div class="dh">${x[0]}</div>`).join('');
+    for (let i=0;i<mStart.getDay();i++) cells += '<div class="c out"></div>';
+    let wd = 0;
+    for (let day=1; day<=dim; day++){
+      const d = new Date(y,mo,day), k = key(d), x = byKey.get(k);
+      let cls = 'out';
+      if (x){ cls = x.info.type; if (x.done && x.info.hours) cls = 'done'; if (x.info.hours) wd++; }
+      else if (d >= VAC) cls = 'vac';
+      else if (d < START) cls = 'off';
+      if (k === today) cls += ' today';
+      const title = x ? `${DAYFULL[d.getDay()]} · ${x.info.type}${x.info.hours?` · ${num(x.info.hours,1)} h`:''}` : (d>=VAC?'Vacation 🏖️':'');
+      cells += `<div class="c ${cls}" title="${title}">${day}</div>`;
+    }
+    const isVacMonth = y===VAC.getFullYear() && mo===VAC.getMonth();
+    out.push(`<div class="cal"><div class="mh">${MONTHS[mo]} ${y}<span>${isVacMonth?'🏖️ vacation':wd+' work days'}</span></div><div class="grid">${cells}</div></div>`);
+  }
+  document.getElementById('cals').innerHTML = out.join('');
+}
+
+function renderMonths(r, now){
+  const cm = `${now.getFullYear()}-${now.getMonth()}`;
+  let T = {days:0,full:0,half:0,hours:0,left:0};
+  document.getElementById('months').innerHTML = r.months.map(m=>{
+    for (const k in T) T[k]+=m[k];
+    const pct = m.hours ? (1 - m.left/m.hours)*100 : 0;
+    const cls = m.left===0 ? 'past' : (m.k===cm ? 'cur' : '');
+    return `<tr class="${cls}"><td>${MONTHS[m.mo]} ${m.y}</td><td class="mono">${m.days}</td><td class="mono">${m.full}</td><td class="mono">${m.half}</td><td class="mono">${num(m.hours,1)}</td><td class="mono">${num(m.left,1)}<span class="mini"><span style="width:${pct}%"></span></span></td></tr>`;
+  }).join('');
+  document.getElementById('monthsFoot').innerHTML = `<tr><td>Total</td><td class="mono">${T.days}</td><td class="mono">${T.full}</td><td class="mono">${T.half}</td><td class="mono">${num(T.hours,1)}</td><td class="mono">${num(T.left,1)}</td></tr>`;
+}
+
+/* ---------- live parts ---------- */
+let lastMinute = -1;
+function tick(){
+  const now = new Date();
+  const r = compute(now);
+
+  // countdown
+  let ms = Math.max(0, VAC - now);
+  const d = Math.floor(ms/864e5); ms -= d*864e5;
+  const h = Math.floor(ms/36e5);  ms -= h*36e5;
+  const m = Math.floor(ms/6e4);   ms -= m*6e4;
+  const s = Math.floor(ms/1e3);
+  document.getElementById('cd-d').textContent = d;
+  document.getElementById('cd-h').textContent = String(h).padStart(2,'0');
+  document.getElementById('cd-m').textContent = String(m).padStart(2,'0');
+  document.getElementById('cd-s').textContent = String(s).padStart(2,'0');
+
+  document.getElementById('workDaysBig').innerHTML = `${r.daysLeft}<small>work days</small>`;
+  const vacStr = VAC.toLocaleDateString(undefined,{weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  document.getElementById('heroSub').innerHTML = `left until <b>${vacStr}</b> — that's <b>${num(r.left,1)} working hours</b>, plus <b>${r.offLeft} Fridays off</b> to rest along the way.`;
+
+  // stats
+  document.getElementById('sHours').textContent = num(r.left, 2);
+  const wkHrs = [0,1,2,3,4,5,6].reduce((a,i)=>a+dayInfo(new Date(2000,0,2+i)).hours,0);
+  document.getElementById('sHoursSub').textContent = `≈ ${num(r.left/wkHrs,1)} work weeks`;
+  document.getElementById('sFull').textContent = r.fullLeft;
+  document.getElementById('sHalf').textContent = r.halfLeft;
+  document.getElementById('sOff').textContent = r.offLeft;
+  document.getElementById('sOffSub').textContent = r.holLeft ? `+ ${r.holLeft} holidays` : 'days to rest';
+
+  // progress
+  const done = r.total - r.left;
+  const pct = r.total ? done/r.total*100 : 0;
+  document.getElementById('pDone').textContent = num(done,1);
+  document.getElementById('pTotal').textContent = num(r.total,1);
+  document.getElementById('pPct').textContent = num(pct,1)+'%';
+  document.getElementById('pBar').style.width = pct+'%';
+
+  // status
+  const st = currentStatus(now);
+  const el = document.getElementById('status');
+  el.classList.toggle('on', st.on);
+  el.querySelector('span').textContent = st.text;
+
+  // heavier stuff once a minute
+  if (now.getMinutes() !== lastMinute){
+    lastMinute = now.getMinutes();
+    renderWeek(now); renderMonths(r, now); renderCalendars(r, now);
+    document.getElementById('foot').textContent = `Updated ${now.toLocaleTimeString()} · counting from ${START.toDateString()} · edit CONFIG in this file to change hours or add holidays`;
+  }
+}
+
+/* theme toggle */
+(function(){
+  const root = document.documentElement;
+  try { const t = localStorage.getItem('vac-theme'); if (t) root.dataset.theme = t; } catch(e){}
+  document.getElementById('themeBtn').onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('vac-theme', root.dataset.theme); } catch(e){}
+  };
+})();
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
